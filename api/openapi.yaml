@@ -1,0 +1,610 @@
+openapi: 3.0.3
+info:
+  title: Продажа абонементов фитнес-клуба
+  version: 1.0.0
+  description: >
+    Учебный проект. API для сайта клуба, планшета в зале продаж и личного кабинета клиента.
+    Суммы указаны в рублях, время – московское.
+servers:
+  - url: https://api.fitness-club.example/v1
+    description: Условный адрес, сервер не развёрнут
+security:
+  - bearerAuth: []
+tags:
+  - name: Заявки
+    description: Обращения будущих клиентов
+  - name: Подбор
+    description: Профиль потребностей и подходящие абонементы
+  - name: Клиенты
+    description: Карточки клиентов
+  - name: Договоры
+    description: Оформление и подписание
+  - name: Оплата
+    description: Взносы и платежи
+  - name: Абонементы
+    description: Действующие абонементы
+
+paths:
+  /leads:
+    post:
+      tags: [Заявки]
+      operationId: createLead
+      summary: Принять заявку
+      description: >
+        Вызывается формой на сайте и ботом в мессенджере без авторизации, поэтому число запросов ограничено.
+        Заявки по телефону менеджер заводит сам, в интерфейсе системы.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LeadCreate' }
+            example: { contactName: Анна, phone: '+79000000001', channel: site, personalDataConsent: true }
+      responses:
+        '201':
+          description: Заявка принята
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Lead' }
+              example: { id: 1, contactName: Анна, phone: '+79000000001', channel: site, status: new, createdAt: '2026-10-01T20:15:00+03:00' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /leads/{id}/needs-profile:
+    put:
+      tags: [Подбор]
+      operationId: saveNeedsProfile
+      summary: Сохранить профиль потребностей
+      description: >
+        Повторный запрос заменяет профиль целиком.
+        Противопоказания принимаются только вместе с отдельным согласием на обработку данных о здоровье.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NeedsProfile' }
+            example: { goal: Набрать мышечную массу, preferredTime: day, needsPool: false, budget: 30000, contraindications: Ограничение осевой нагрузки, healthDataConsent: true }
+      responses:
+        '200':
+          description: Профиль сохранён
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NeedsProfile' }
+              example: { goal: Набрать мышечную массу, preferredTime: day, needsPool: false, budget: 30000, contraindications: Ограничение осевой нагрузки, healthDataConsent: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: Указаны противопоказания, но нет согласия на обработку данных о здоровье
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: health_consent_required, message: Нужно отдельное согласие на данные о здоровье }
+
+  /leads/{id}/plans:
+    get:
+      tags: [Подбор]
+      operationId: selectPlans
+      summary: Подобрать абонементы
+      description: >
+        Возвращает все абонементы, подходящие стоят первыми. У остальных указано, что не совпало,
+        поэтому менеджер может выбрать вариант вручную.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Список абонементов
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlanSelection' }
+              example:
+                askTrainer: true
+                plans:
+                  - { id: 2, name: Полугодовой, price: 27000, durationMonths: 6, suitable: true, mismatches: [] }
+                  - { id: 3, name: Годовой дневной, price: 30000, durationMonths: 12, suitable: true, mismatches: [] }
+                  - { id: 1, name: Годовой, price: 42000, durationMonths: 12, suitable: false, mismatches: [budget] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Профиль потребностей ещё не заполнен
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: no_needs_profile, message: Сначала заполните профиль потребностей }
+
+  /clients:
+    post:
+      tags: [Клиенты]
+      operationId: createClient
+      summary: Создать карточку клиента
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClientCreate' }
+            example: { fullName: Клиент А, birthDate: '1990-04-12', phone: '+79000000001', email: a@example.com, personalDataConsent: true }
+      responses:
+        '201':
+          description: Карточка создана
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Client' }
+              example: { id: 1, fullName: Клиент А, birthDate: '1990-04-12', phone: '+79000000001', email: a@example.com }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: Клиент с таким телефоном уже есть
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DuplicateClientError' }
+              example: { code: client_exists, message: Клиент с таким телефоном уже есть, existingClientId: 7 }
+
+  /contracts:
+    post:
+      tags: [Договоры]
+      operationId: createContract
+      summary: Сформировать договор и график взносов
+      description: >
+        Цена берётся из абонемента и сохраняется в договоре.
+        При рассрочке создаются 6 равных взносов, первый – в день договора.
+        Если заявка ещё не связана с клиентом, система связывает их.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContractCreate' }
+            example: { leadId: 1, clientId: 1, planId: 1, paymentType: installment }
+      responses:
+        '201':
+          description: Договор готов к ознакомлению
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contract' }
+              example:
+                id: 1
+                number: Д-001
+                status: on_review
+                price: 42000
+                installments:
+                  - { number: 1, dueDate: '2026-10-04', amount: 7000 }
+                  - { number: 2, dueDate: '2026-11-04', amount: 7000 }
+                  - { number: 3, dueDate: '2026-12-04', amount: 7000 }
+                  - { number: 4, dueDate: '2027-01-04', amount: 7000 }
+                  - { number: 5, dueDate: '2027-02-04', amount: 7000 }
+                  - { number: 6, dueDate: '2027-03-04', amount: 7000 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: По этой заявке уже есть договор, или она принадлежит другому клиенту
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                contractExists:
+                  summary: Договор уже есть
+                  value: { code: contract_exists, message: По этой заявке уже есть договор }
+                anotherClient:
+                  summary: Другой клиент
+                  value: { code: lead_client_mismatch, message: Заявка принадлежит другому клиенту }
+
+  /contracts/{id}/rejection:
+    post:
+      tags: [Договоры]
+      operationId: rejectContract
+      summary: Сохранить несогласие с условиями
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RejectionCreate' }
+            example: { comment: Не подходит срок рассрочки }
+      responses:
+        '200':
+          description: Замечания сохранены, договор не согласован
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContractRejected' }
+              example: { id: 1, status: rejected }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Договор уже подписан
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: wrong_contract_status, message: Договор уже подписан }
+
+  /contracts/{id}/signature-codes:
+    post:
+      tags: [Договоры]
+      operationId: sendSignatureCode
+      summary: Отправить код подписи по SMS
+      description: >
+        Вызывается, когда клиент согласился с условиями: договор получает статус agreed, менять его больше нельзя.
+        Предыдущий код перестаёт действовать. Новый код можно запросить не чаще одного раза в минуту.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '201':
+          description: Код отправлен, сам код в ответе не возвращается
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SignatureCode' }
+              example: { expiresAt: '2026-10-04T19:25:00+03:00', attemptsLeft: 3 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Договор уже подписан или не согласован
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: wrong_contract_status, message: Договор уже подписан }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /contracts/{id}/signature:
+    post:
+      tags: [Договоры]
+      operationId: signContract
+      summary: Подписать договор кодом
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SignatureCreate' }
+            example: { code: '482913' }
+      responses:
+        '200':
+          description: Договор подписан
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContractSigned' }
+              example: { id: 1, status: signed, signedAt: '2026-10-04T19:20:00+03:00' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Код ещё не запрашивали или договор уже подписан
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: wrong_contract_status, message: Сначала запросите код }
+        '422':
+          description: Код неверный, истёк или закончились попытки
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SignatureError' }
+              example: { code: wrong_code, message: Код неверный, attemptsLeft: 2 }
+
+  /contracts/{id}/payments:
+    post:
+      tags: [Оплата]
+      operationId: createPayment
+      summary: Начать оплату очередного взноса
+      description: Сумму определяет система по графику. Результат нужно запросить методом GET /payments/{id}.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Уникальный ключ запроса. Повтор с тем же ключом не создаёт второй платёж.
+          schema: { type: string, format: uuid }
+      responses:
+        '202':
+          description: Запрос отправлен в банк
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+              example: { id: 1, installmentNumber: 1, amount: 7000, status: pending }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Договор не подписан, банк ещё обрабатывает прошлый платёж или все взносы оплачены
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              examples:
+                notSigned:
+                  summary: Договор не подписан
+                  value: { code: contract_not_signed, message: Сначала нужно подписать договор }
+                inProgress:
+                  summary: Платёж обрабатывается
+                  value: { code: payment_in_progress, message: Банк ещё обрабатывает прошлый платёж }
+                allPaid:
+                  summary: Всё оплачено
+                  value: { code: nothing_to_pay, message: Все взносы уже оплачены }
+
+  /payments/{id}:
+    get:
+      tags: [Оплата]
+      operationId: getPayment
+      summary: Узнать статус платежа
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Текущий статус
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+              example: { id: 1, installmentNumber: 1, amount: 7000, status: confirmed, confirmedAt: '2026-10-04T19:23:00+03:00' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /memberships/{id}/freezes:
+    post:
+      tags: [Абонементы]
+      operationId: freezeMembership
+      summary: Заморозить абонемент
+      description: Дата окончания сдвигается на число дней заморозки.
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreezeCreate' }
+            example: { dateFrom: '2026-11-10', dateTo: '2026-12-10' }
+      responses:
+        '201':
+          description: Заморозка оформлена
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Freeze' }
+              example: { id: 2, dateFrom: '2026-11-10', dateTo: '2026-12-10', newEndDate: '2027-11-13' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: Абонемент заблокирован, уже заморожен или прекращён
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { code: membership_blocked, message: Абонемент заблокирован из-за просрочки }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Номер записи
+      schema: { type: integer, minimum: 1 }
+
+  responses:
+    BadRequest:
+      description: Не заполнено обязательное поле или неверный формат
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: validation_error, message: Проверьте поле phone }
+    Unauthorized:
+      description: Нет авторизации
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: unauthorized, message: Войдите в систему }
+    Forbidden:
+      description: У роли нет доступа к этой записи
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: forbidden, message: Недостаточно прав }
+    TooManyRequests:
+      description: Слишком много запросов
+      headers:
+        Retry-After:
+          description: Через сколько секунд можно повторить
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: too_many_requests, message: Повторите через минуту }
+    NotFound:
+      description: Запись не найдена
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { code: not_found, message: Запись не найдена }
+
+  schemas:
+    Phone:
+      type: string
+      pattern: '^\+7\d{10}$'
+      example: '+79000000001'
+    LeadCreate:
+      type: object
+      required: [contactName, phone, channel, personalDataConsent]
+      properties:
+        contactName: { type: string, minLength: 1 }
+        phone: { $ref: '#/components/schemas/Phone' }
+        channel: { type: string, enum: [site, messenger] }
+        personalDataConsent:
+          type: boolean
+          enum: [true]
+          description: Без согласия заявка не принимается
+    Lead:
+      type: object
+      required: [id, contactName, phone, channel, status, createdAt]
+      properties:
+        id: { type: integer }
+        contactName: { type: string }
+        phone: { $ref: '#/components/schemas/Phone' }
+        channel: { type: string, enum: [site, messenger, phone] }
+        status: { type: string, enum: [new, in_progress, postponed, won, lost] }
+        createdAt: { type: string, format: date-time }
+    NeedsProfile:
+      type: object
+      required: [goal, preferredTime]
+      properties:
+        goal: { type: string, minLength: 1 }
+        preferredTime:
+          type: string
+          enum: [morning, day, evening]
+          description: Утро до 12:00, день до 17:00, вечер до закрытия
+        needsPool: { type: boolean, default: false }
+        budget: { type: integer, minimum: 1, description: На весь срок абонемента }
+        contraindications: { type: string, description: Данные о здоровье }
+        healthDataConsent: { type: boolean, description: 'Обязательно, если указаны противопоказания' }
+    PlanSelection:
+      type: object
+      required: [askTrainer, plans]
+      properties:
+        askTrainer: { type: boolean, description: 'Есть противопоказания, нагрузку нужно согласовать с тренером' }
+        plans:
+          type: array
+          items: { $ref: '#/components/schemas/PlanOption' }
+    PlanOption:
+      type: object
+      required: [id, name, price, durationMonths, suitable, mismatches]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        price: { type: integer }
+        durationMonths: { type: integer, minimum: 1 }
+        suitable: { type: boolean }
+        mismatches:
+          type: array
+          description: Что не совпало с профилем
+          items: { type: string, enum: [time, budget, pool] }
+    ClientCreate:
+      type: object
+      required: [fullName, birthDate, phone, personalDataConsent]
+      properties:
+        fullName: { type: string, minLength: 1 }
+        birthDate: { type: string, format: date }
+        phone: { $ref: '#/components/schemas/Phone' }
+        email: { type: string, format: email }
+        personalDataConsent:
+          type: boolean
+          enum: [true]
+          description: Без согласия карточку создать нельзя
+    Client:
+      type: object
+      required: [id, fullName, birthDate, phone]
+      properties:
+        id: { type: integer }
+        fullName: { type: string }
+        birthDate: { type: string, format: date }
+        phone: { $ref: '#/components/schemas/Phone' }
+        email: { type: string, format: email }
+    ContractCreate:
+      type: object
+      required: [leadId, clientId, planId, paymentType]
+      properties:
+        leadId: { type: integer }
+        clientId: { type: integer }
+        planId: { type: integer }
+        paymentType: { type: string, enum: [full, installment] }
+    Installment:
+      type: object
+      required: [number, dueDate, amount]
+      properties:
+        number: { type: integer, minimum: 1 }
+        dueDate: { type: string, format: date }
+        amount: { type: integer, minimum: 1 }
+    Contract:
+      type: object
+      required: [id, number, status, price, installments]
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        status: { type: string, enum: [draft, on_review, rejected, agreed, signed] }
+        price: { type: integer }
+        installments:
+          type: array
+          items: { $ref: '#/components/schemas/Installment' }
+    RejectionCreate:
+      type: object
+      required: [comment]
+      properties:
+        comment: { type: string, minLength: 1 }
+    ContractRejected:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: integer }
+        status: { type: string, enum: [rejected] }
+    ContractSigned:
+      type: object
+      required: [id, status, signedAt]
+      properties:
+        id: { type: integer }
+        status: { type: string, enum: [signed] }
+        signedAt: { type: string, format: date-time }
+    SignatureCode:
+      type: object
+      required: [expiresAt, attemptsLeft]
+      properties:
+        expiresAt: { type: string, format: date-time }
+        attemptsLeft: { type: integer, minimum: 0, maximum: 3 }
+    SignatureCreate:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, pattern: '^\d{6}$' }
+    Payment:
+      type: object
+      required: [id, installmentNumber, amount, status]
+      properties:
+        id: { type: integer }
+        installmentNumber: { type: integer }
+        amount: { type: integer }
+        status: { type: string, enum: [pending, confirmed, declined] }
+        confirmedAt: { type: string, format: date-time }
+    FreezeCreate:
+      type: object
+      required: [dateFrom, dateTo]
+      properties:
+        dateFrom: { type: string, format: date }
+        dateTo: { type: string, format: date }
+    Freeze:
+      type: object
+      required: [id, dateFrom, dateTo, newEndDate]
+      properties:
+        id: { type: integer }
+        dateFrom: { type: string, format: date }
+        dateTo: { type: string, format: date }
+        newEndDate: { type: string, format: date }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+    DuplicateClientError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          required: [existingClientId]
+          properties:
+            existingClientId: { type: integer }
+    SignatureError:
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          required: [attemptsLeft]
+          properties:
+            attemptsLeft: { type: integer, minimum: 0 }
