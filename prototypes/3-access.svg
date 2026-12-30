@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 10 968 430" width="968" height="430" font-family="Helvetica, Arial, sans-serif">
+<rect x="10" y="10" width="978" height="440" fill="#fff"/>
+<rect x="20" y="20" width="640" height="400" fill="#FFFFFF" stroke="#666666"/>
+<rect x="20" y="20" width="640" height="30" fill="#f5f5f5" stroke="#666666"/>
+<text x="30" y="39.5" font-size="13">Рабочее место менеджера: Клиент А, договор Д-001</text>
+<rect x="40" y="66" width="210" height="28" fill="#f5f5f5" stroke="#666666"/>
+<text x="48" y="84.5" font-size="13">Шаг</text>
+<rect x="250" y="66" width="230" height="28" fill="#f5f5f5" stroke="#666666"/>
+<text x="258" y="84.5" font-size="13">Состояние</text>
+<rect x="480" y="66" width="70" height="28" fill="#f5f5f5" stroke="#666666"/>
+<text x="515" y="84.5" font-size="13" text-anchor="middle">Время</text>
+<rect x="40" y="94" width="210" height="28" fill="#FFFFFF" stroke="#666666"/>
+<text x="48" y="112.5" font-size="13">Первый взнос, 7 000 руб.</text>
+<rect x="250" y="94" width="230" height="28" fill="#FFFFFF" stroke="#666666"/>
+<text x="258" y="112.5" font-size="13">оплачен</text>
+<rect x="480" y="94" width="70" height="28" fill="#FFFFFF" stroke="#666666"/>
+<text x="515" y="112.5" font-size="13" text-anchor="middle">19:23</text>
+<rect x="40" y="122" width="210" height="28" fill="#FFFFFF" stroke="#666666"/>
+<text x="48" y="140.6" font-size="13">Чек и договор</text>
+<rect x="250" y="122" width="230" height="28" fill="#FFFFFF" stroke="#666666"/>
+<text x="258" y="140.6" font-size="13">ушли на a@example.com</text>
+<rect x="480" y="122" width="70" height="28" fill="#FFFFFF" stroke="#666666"/>
+<text x="515" y="140.6" font-size="13" text-anchor="middle">19:24</text>
+<rect x="40" y="150" width="210" height="28" fill="#FFFFFF" stroke="#666666"/>
+<text x="48" y="168.6" font-size="13">Абонемент</text>
+<rect x="250" y="150" width="230" height="28" fill="#FFFFFF" stroke="#666666"/>
+<text x="258" y="168.6" font-size="13">активирован</text>
+<rect x="480" y="150" width="70" height="28" fill="#FFFFFF" stroke="#666666"/>
+<text x="515" y="168.6" font-size="13" text-anchor="middle">19:24</text>
+<rect x="40" y="178" width="210" height="28" fill="#FFFFFF" stroke="#666666"/>
+<text x="48" y="196.6" font-size="13">Браслет WB-1001</text>
+<rect x="250" y="178" width="230" height="28" fill="#FFFFFF" stroke="#666666"/>
+<text x="258" y="196.6" font-size="13">привязан</text>
+<rect x="480" y="178" width="70" height="28" fill="#FFFFFF" stroke="#666666"/>
+<text x="515" y="196.6" font-size="13" text-anchor="middle">19:26</text>
+<rect x="40" y="206" width="210" height="28" fill="#FFF2CC" stroke="#666666"/>
+<text x="48" y="224.6" font-size="13">Турникет</text>
+<rect x="250" y="206" width="230" height="28" fill="#FFF2CC" stroke="#666666"/>
+<text x="258" y="224.6" font-size="13">ждём ответ СКУД, 40 с</text>
+<rect x="480" y="206" width="70" height="28" fill="#FFF2CC" stroke="#666666"/>
+<circle cx="570" cy="220" r="10" fill="#FFF2CC" stroke="#D6B656"/>
+<text x="570" y="223.8" font-size="11" text-anchor="middle">1</text>
+<text x="42" y="277.6" font-size="13">Вводная тренировка, бесплатно, один раз</text>
+<circle cx="340" cy="273" r="10" fill="#FFF2CC" stroke="#D6B656"/>
+<text x="340" y="276.9" font-size="11" text-anchor="middle">2</text>
+<rect x="40" y="290" width="220" height="28" fill="#FFFFFF" stroke="#666666"/>
+<text x="48" y="308.6" font-size="13">сб 10.10, 10:00</text>
+<rect x="275" y="289" width="100" height="30" fill="#E6E6E6" stroke="#666666"/>
+<text x="325" y="308.6" font-size="13" text-anchor="middle">Записать</text>
+<rect x="385" y="289" width="100" height="30" fill="#E6E6E6" stroke="#666666"/>
+<text x="435" y="308.6" font-size="13" text-anchor="middle">Не нужна</text>
+<rect x="530" y="372" width="110" height="30" fill="#E6E6E6" stroke="#666666"/>
+<text x="585" y="391.6" font-size="13" text-anchor="middle">Готово</text>
+<circle cx="700" cy="80" r="10" fill="#FFF2CC" stroke="#D6B656"/>
+<text x="700" y="83.8" font-size="11" text-anchor="middle">1</text>
+<text x="720" y="82" font-size="12" fill="#333333">Пока СКУД не ответила, клиента к турникету</text>
+<text x="720" y="97" font-size="12" fill="#333333">не отправляем. Через 5 минут без ответа</text>
+<text x="720" y="112" font-size="12" fill="#333333">администратор увидит предупреждение.</text>
+<circle cx="700" cy="168" r="10" fill="#FFF2CC" stroke="#D6B656"/>
+<text x="700" y="171.8" font-size="11" text-anchor="middle">2</text>
+<text x="720" y="170" font-size="12" fill="#333333">Предлагаем один раз. После «Не нужна»</text>
+<text x="720" y="185" font-size="12" fill="#333333">больше не напоминаем.</text>
+</svg>

@@ -44,12 +44,12 @@ FROM membership AS m
 JOIN contract AS c ON c.id = m.contract_id
 ORDER BY setup_time DESC;
 
--- Ц5. Новые клиенты, которым не назначили вводную тренировку (цель: таких нет)
+-- Ц5. Новые клиенты без вводной тренировки, которые от неё не отказывались (цель: таких нет)
 SELECT cl.full_name, c.number AS contract, c.signed_at
 FROM contract AS c
 JOIN client AS cl ON cl.id = c.client_id
 LEFT JOIN intro_training AS t ON t.client_id = cl.id
-WHERE c.status = 'signed' AND t.id IS NULL;
+WHERE c.status = 'signed' AND t.id IS NULL AND cl.intro_declined_at IS NULL;
 
 -- Ц6. Доля заявок на заморозку, обработанных за сутки (цель: не менее 95 %).
 -- Упрощение: считаем 24 часа, а не рабочий день.

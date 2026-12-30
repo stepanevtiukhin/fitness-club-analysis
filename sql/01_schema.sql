@@ -20,7 +20,9 @@ CREATE TABLE client (
     phone         text NOT NULL UNIQUE,        -- по телефону ищем дубли
     email         text,
     photo_url     text,
-    pd_consent_at timestamp NOT NULL           -- согласие на обработку персональных данных
+    pd_consent_at     timestamp NOT NULL,      -- согласие на обработку персональных данных
+    ads_consent_at    timestamp,               -- разрешил звонить с предложениями; пусто – не звоним
+    intro_declined_at timestamp                -- отказался от вводной тренировки, больше не предлагаем
 );
 
 -- ===== Заявка и подбор абонемента =====

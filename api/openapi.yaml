@@ -501,6 +501,10 @@ components:
           type: boolean
           enum: [true]
           description: Без согласия карточку создать нельзя
+        adsConsent:
+          type: boolean
+          default: false
+          description: Можно ли звонить и писать с предложениями. Клиент включает это сам
     Client:
       type: object
       required: [id, fullName, birthDate, phone]
